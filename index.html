@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>白天與黑夜 100關常識小博士 | Day & Night SEN Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-main: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      --font-en: 'Nunito', sans-serif;
+    }
+    body {
+      font-family: var(--font-main);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.6s ease;
+    }
+    .font-en { font-family: var(--font-en); }
+
+    /* Soft SEN-friendly themes */
+    .theme-day {
+      background: linear-gradient(160deg, #E0F2FE 0%, #FEF9C3 55%, #FFEDD5 100%);
+    }
+    .theme-night {
+      background: linear-gradient(160deg, #E0E7FF 0%, #EDE9FE 55%, #F3E8FF 100%);
+    }
+
+    /* Tactile 3D-like rounded buttons */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.25s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    /* Gentle shake for wrong answer (no harshness) */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-gentle-shake {
+      animation: gentleShake 0.35s ease-in-out;
+    }
+
+    /* Celebratory pop */
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Hint glow */
+    @keyframes hintGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 5px 0 rgba(0,0,0,0.12); }
+      50% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0), 0 5px 0 rgba(0,0,0,0.12); }
+    }
+    .hint-highlight {
+      border-color: #F59E0B !important;
+      background-color: #FEF3C7 !important;
+      animation: hintGlow 1.2s infinite;
+    }
+
+    /* Confetti particles */
+    .confetti-piece {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 100;
+      animation: confettiFall 1.4s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(85vh) rotate(540deg) scale(0.6); opacity: 0; }
+    }
+
+    /* Hide English helper when toggled off */
+    body.hide-en .en-text {
+      display: none !important;
+    }
+
+    /* Custom scrollbar for modals */
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+  </style>
+</head>
+<body class="theme-day min-h-screen flex flex-col items-center text-slate-800 pb-10">
+
+  <!-- ==================== TOP NAVIGATION & SETTINGS ==================== -->
+  <header class="w-full max-w-4xl px-3 pt-3 pb-2">
+    <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-md border-2 border-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Level & Unit -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="openMapModal()" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-black px-3.5 py-2 rounded-2xl flex items-center gap-2 text-base sm:text-lg" title="打開100關地圖">
+          <span>🗺️</span>
+          <span>第 <span id="hdr-level">1</span> / 100 關</span>
+        </button>
+        <div class="hidden sm:flex flex-col">
+          <span id="hdr-unit-name" class="text-sm font-bold text-sky-700 leading-tight">單元一：日夜初體驗</span>
+          <span id="hdr-unit-en" class="en-text font-en text-xs text-slate-500">Unit 1: Day & Night Basics</span>
+        </div>
+      </div>
+
+      <!-- Right: Stars, Trophies, Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openTrophyModal()" class="btn-3d bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-800 font-black px-3 py-1.5 rounded-2xl flex items-center gap-1.5 text-base">
+          <span>⭐</span>
+          <span id="hdr-stars">0</span>
+          <span class="text-sm ml-0.5">🏆</span>
+        </button>
+
+        <!-- Speed Toggle -->
+        <button id="btn-speed" onclick="toggleSpeed()" class="btn-3d bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm" title="切換朗讀速度">
+          🐢 慢速
+        </button>
+
+        <!-- Auto-read Toggle -->
+        <button id="btn-autoread" onclick="toggleAutoRead()" class="btn-3d bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-800 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm" title="自動讀題">
+          🔊 自動讀
+        </button>
+
+        <!-- English Toggle -->
+        <button id="btn-en-toggle" onclick="toggleEnglish()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 border border-indigo-300 text-indigo-800 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm" title="顯示或隱藏英文輔助">
+          🇬🇧 英文:開
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="mt-2.5 px-2">
+      <div class="w-full h-4 bg-white/70 rounded-full overflow-hidden border border-white shadow-inner p-0.5">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 rounded-full transition-all duration-500" style="width: 1%;"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN GAME STAGE ==================== -->
+  <main class="w-full max-w-4xl px-3 flex-1 flex flex-col">
+    <div id="game-card" class="bg-white/95 backdrop-blur-md rounded-[2rem] shadow-xl border-4 border-white p-4 sm:p-6 flex-1 flex flex-col justify-between relative overflow-hidden">
+      
+      <!-- Question Header & Audio Controls -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="q-type-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-sky-100 text-sky-800">
+            🎯 看圖選擇題
+          </span>
+          <div class="flex items-center gap-2">
+            <button onclick="showHint()" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-3.5 py-1.5 rounded-2xl text-sm sm:text-base flex items-center gap-1">
+              <span>💡</span> <span>提示</span> <span class="en-text font-en text-xs font-bold">(Hint)</span>
+            </button>
+            <button onclick="reshuffleCurrentLevel()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-2xl text-sm flex items-center gap-1" title="重洗選項與題目">
+              <span>🔀</span> <span class="hidden sm:inline">重洗</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Text + Big Audio Buttons -->
+        <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-4 flex flex-col sm:flex-row items-center gap-4">
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="speakQuestionCantonese()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black px-4 py-3 rounded-2xl flex items-center gap-2 text-lg shadow-emerald-200">
+              <span class="text-2xl">🔊</span>
+              <span>聽廣東話</span>
+            </button>
+            <button onclick="speakQuestionEnglish()" class="en-text btn-3d bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-3 py-3 rounded-2xl flex items-center gap-1 text-base" title="Listen in English">
+              <span>🇬🇧</span>
+              <span class="font-en">EN</span>
+            </button>
+          </div>
+          <div class="text-center sm:text-left flex-1">
+            <h1 id="q-text-zh" class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug tracking-wide">載入中...</h1>
+            <p id="q-text-en" class="en-text font-en text-base sm:text-lg font-bold text-indigo-600 mt-1">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Hint Banner (Hidden by default) -->
+        <div id="hint-banner" class="hidden mb-4 bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 flex items-center gap-3 animate-pop">
+          <span class="text-3xl">🌟</span>
+          <div>
+            <p id="hint-zh" class="font-bold text-amber-900 text-lg"></p>
+            <p id="hint-en" class="en-text font-en text-sm font-bold text-amber-700"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Interactive Content Area -->
+      <div id="interactive-area" class="flex-1 flex flex-col justify-center my-2">
+        <!-- Populated by JS based on question type -->
+      </div>
+
+      <!-- Gentle Inline Feedback Toast -->
+      <div id="feedback-bar" class="mt-4 min-h-[3.5rem] flex items-center justify-center">
+        <div id="feedback-msg" class="hidden px-5 py-2.5 rounded-2xl font-black text-lg sm:text-xl flex items-center gap-2 animate-pop"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== LEVEL COMPLETE MODAL ==================== -->
+  <div id="win-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-[2rem] border-4 border-amber-300 max-w-md w-full p-6 text-center shadow-2xl animate-pop">
+      <div class="text-6xl mb-2" id="win-emoji">🎉</div>
+      <h2 id="win-title-zh" class="text-3xl font-black text-emerald-600">好叻呀！答啱喇！</h2>
+      <p id="win-title-en" class="en-text font-en text-lg font-bold text-indigo-500 mt-1">Awesome! You got it right!</p>
+      
+      <div id="win-badge-unlock" class="hidden my-4 bg-amber-50 border-2 border-amber-300 rounded-2xl p-3">
+        <div class="text-4xl mb-1" id="win-badge-icon">🏅</div>
+        <div class="font-black text-amber-800 text-lg" id="win-badge-name">解鎖新勳章！</div>
+        <div class="en-text font-en text-sm font-bold text-amber-600" id="win-badge-en">New Badge Unlocked!</div>
+      </div>
+
+      <div class="my-4 bg-sky-50 rounded-2xl p-3 text-slate-700 font-bold text-base" id="win-summary">
+        +1 ⭐ 星星！
+      </div>
+
+      <div class="flex gap-3 justify-center mt-5">
+        <button onclick="replayLevel()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-3.5 rounded-2xl text-lg">
+          🔄 再玩一次
+        </button>
+        <button onclick="nextLevel()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black px-7 py-3.5 rounded-2xl text-xl flex-1">
+          下一關 ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 100-LEVEL MAP MODAL ==================== -->
+  <div id="map-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6 z-50">
+    <div class="bg-white rounded-[2rem] border-4 border-sky-200 max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-pop overflow-hidden">
+      <div class="px-6 py-4 bg-sky-50 border-b-2 border-sky-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-black text-sky-900">🗺️ 100 關闖關地圖</h2>
+          <p class="en-text font-en text-sm font-bold text-sky-600">100 Levels Adventure Map (點擊任何關卡自由挑戰)</p>
+        </div>
+        <button onclick="closeMapModal()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-700 font-black w-11 h-11 rounded-2xl text-xl">✕</button>
+      </div>
+      <div id="map-content" class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-6 flex-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TROPHY ROOM MODAL ==================== -->
+  <div id="trophy-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6 z-50">
+    <div class="bg-white rounded-[2rem] border-4 border-amber-200 max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-pop overflow-hidden">
+      <div class="px-6 py-4 bg-amber-50 border-b-2 border-amber-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-black text-amber-900">🏆 我的獎盃室</h2>
+          <p class="en-text font-en text-sm font-bold text-amber-700">My Trophy Room (每完成 10 關解鎖 1 枚勳章！)</p>
+        </div>
+        <button onclick="closeTrophyModal()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-700 font-black w-11 h-11 rounded-2xl text-xl">✕</button>
+      </div>
+      <div id="trophy-grid" class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. INLINE SVG ARTWORK LIBRARY (Crisp, cute, SEN-friendly, zero broken links)
+    // =========================================================================
+    const SVGS = {
+      sun: `<svg viewBox="0 0 120 120" class="w-full h-full"><circle cx="60" cy="60" r="28" fill="#FACC15" stroke="#EA580C" stroke-width="4"/><g stroke="#F59E0B" stroke-width="6" stroke-linecap="round"><line x1="60" y1="12" x2="60" y2="24"/><line x1="60" y1="96" x2="60" y2="108"/><line x1="12" y1="60" x2="24" y2="60"/><line x1="96" y1="60" x2="108" y2="60"/><line x1="26" y1="26" x2="35" y2="35"/><line x1="85" y1="85" x2="94" y2="94"/><line x1="94" y1="26" x2="85" y2="35"/><line x1="35" y1="85" x2="26" y2="94"/></g><circle cx="51" cy="56" r="3" fill="#78350F"/><circle cx="69" cy="56" r="3" fill="#78350F"/><path d="M51 67 Q60 75 69 67" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+      
+      moon_stars: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#312E81"/><path d="M55 24 A32 32 0 1 0 92 75 A24 24 0 1 1 55 24 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><polygon points="88,24 91,32 99,32 93,37 95,45 88,40 81,45 83,37 77,32 85,32" fill="#FEF08A"/><polygon points="28,28 30,33 35,33 31,36 32,41 28,38 24,41 25,36 21,33 26,33" fill="#FEF08A"/><circle cx="98" cy="60" r="3" fill="#FFF"/></svg>`,
+
+      bright: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#7DD3FC"/><circle cx="60" cy="50" r="22" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><path d="M18 92 Q40 72 65 86 Q90 70 105 92 L120 120 L0 120 Z" fill="#4ADE80"/><circle cx="28" cy="34" r="10" fill="#FFF"/><circle cx="38" cy="34" r="12" fill="#FFF"/><circle cx="48" cy="36" r="9" fill="#FFF"/></svg>`,
+
+      dark: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#1E1B4B"/><path d="M50 22 A22 22 0 1 0 76 58 A16 16 0 1 1 50 22 Z" fill="#FEF08A"/><circle cx="88" cy="28" r="3" fill="#FEF08A"/><circle cx="25" cy="40" r="2.5" fill="#FEF08A"/><path d="M0 95 Q35 75 70 90 Q95 78 120 95 L120 120 L0 120 Z" fill="#0F172A"/></svg>`,
+
+      different: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E0F2FE"/><path d="M16 88 Q60 12 104 88" fill="none" stroke="#94A3B8" stroke-width="3" stroke-dasharray="6 5"/><circle cx="26" cy="72" r="11" fill="#FDBA74" stroke="#EA580C" stroke-width="2"/><circle cx="60" cy="34" r="13" fill="#FACC15" stroke="#EA580C" stroke-width="2.5"/><circle cx="94" cy="72" r="11" fill="#FB923C" stroke="#C2410C" stroke-width="2"/><rect x="0" y="92" width="120" height="28" fill="#86EFAC"/></svg>`,
+
+      activity: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><circle cx="60" cy="34" r="14" fill="#FDBA74" stroke="#78350F" stroke-width="3"/><path d="M60 48 L60 78 M36 58 L84 58 M60 78 L42 104 M60 78 L78 104" stroke="#2563EB" stroke-width="7" stroke-linecap="round"/><circle cx="92" cy="30" r="11" fill="#F43F5E"/></svg>`,
+
+      rest: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#EDE9FE"/><rect x="16" y="72" width="88" height="26" rx="8" fill="#818CF8" stroke="#4338CA" stroke-width="3"/><rect x="20" y="60" width="26" height="14" rx="6" fill="#FFF" stroke="#4338CA" stroke-width="2.5"/><circle cx="34" cy="56" r="11" fill="#FDBA74" stroke="#78350F" stroke-width="2.5"/><text x="64" y="46" font-size="22" font-weight="900" fill="#4338CA">Zzz</text></svg>`,
+
+      sleep: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#1E293B"/><rect x="14" y="74" width="92" height="28" rx="8" fill="#60A5FA" stroke="#1D4ED8" stroke-width="3"/><rect x="18" y="60" width="28" height="16" rx="6" fill="#FFF"/><circle cx="34" cy="58" r="12" fill="#FDE68A" stroke="#92400E" stroke-width="2.5"/><path d="M29 58 Q32 61 35 58" fill="none" stroke="#78350F" stroke-width="2"/><text x="66" y="42" font-size="22" font-weight="900" fill="#FDE047">Zzz</text><path d="M88 18 A12 12 0 1 0 102 32 A9 9 0 1 1 88 18 Z" fill="#FDE047"/></svg>`,
+
+      stargaze: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#1E1B4B"/><polygon points="26,22 29,29 36,29 30,33 32,40 26,36 20,40 22,33 16,29 23,29" fill="#FDE047"/><polygon points="56,16 58,21 63,21 59,24 60,29 56,26 52,29 53,24 49,21 54,21" fill="#FEF08A"/><line x1="65" y1="68" x2="50" y2="104" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round"/><line x1="65" y1="68" x2="80" y2="104" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round"/><polygon points="36,44 86,66 80,78 30,56" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/><circle cx="94" cy="76" r="10" fill="#FDBA74"/></svg>`,
+
+      lantern: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#312E81"/><line x1="20" y1="24" x2="62" y2="34" stroke="#D97706" stroke-width="5" stroke-linecap="round"/><line x1="60" y1="34" x2="60" y2="48" stroke="#FDE047" stroke-width="3"/><ellipse cx="60" cy="72" rx="24" ry="26" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><ellipse cx="60" cy="72" rx="12" ry="26" fill="none" stroke="#FCA5A5" stroke-width="2"/><rect x="50" y="44" width="20" height="7" rx="2" fill="#F59E0B"/><rect x="50" y="96" width="20" height="7" rx="2" fill="#F59E0B"/><line x1="60" y1="103" x2="60" y2="114" stroke="#FACC15" stroke-width="4"/></svg>`,
+
+      fireworks: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#0F172A"/><g stroke="#F43F5E" stroke-width="4" stroke-linecap="round"><line x1="45" y1="45" x2="45" y2="20"/><line x1="45" y1="45" x2="45" y2="70"/><line x1="45" y1="45" x2="20" y2="45"/><line x1="45" y1="45" x2="70" y2="45"/><line x1="45" y1="45" x2="27" y2="27"/><line x1="45" y1="45" x2="63" y2="63"/><line x1="45" y1="45" x2="63" y2="27"/><line x1="45" y1="45" x2="27" y2="63"/></g><g stroke="#FACC15" stroke-width="3.5" stroke-linecap="round"><line x1="84" y1="38" x2="84" y2="18"/><line x1="84" y1="38" x2="84" y2="58"/><line x1="84" y1="38" x2="64" y2="38"/><line x1="84" y1="38" x2="104" y2="38"/></g><rect x="18" y="88" width="22" height="32" fill="#334155"/><rect x="52" y="76" width="24" height="44" fill="#475569"/><rect x="86" y="84" width="20" height="36" fill="#334155"/></svg>`,
+
+      dried_fish: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF3C7"/><circle cx="96" cy="24" r="14" fill="#FACC15" stroke="#EA580C" stroke-width="2.5"/><ellipse cx="60" cy="76" rx="44" ry="20" fill="#D97706" stroke="#92400E" stroke-width="3"/><ellipse cx="44" cy="74" rx="14" ry="7" fill="#93C5FD" stroke="#1E40AF" stroke-width="2"/><polygon points="28,74 22,68 22,80" fill="#93C5FD" stroke="#1E40AF" stroke-width="2"/><ellipse cx="76" cy="76" rx="14" ry="7" fill="#86EFAC" stroke="#166534" stroke-width="2"/></svg>`,
+
+      plant: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DCFCE7"/><circle cx="95" cy="24" r="13" fill="#FACC15" stroke="#EA580C" stroke-width="2.5"/><polygon points="38,74 82,74 74,108 46,108" fill="#EA580C" stroke="#9A3412" stroke-width="3"/><line x1="60" y1="74" x2="60" y2="38" stroke="#16A34A" stroke-width="6" stroke-linecap="round"/><ellipse cx="44" cy="52" rx="16" ry="9" transform="rotate(-25 44 52)" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/><ellipse cx="76" cy="48" rx="16" ry="9" transform="rotate(25 76 48)" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/></svg>`,
+
+      story: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FFEDD5"/><path d="M20 42 Q40 34 60 44 Q80 34 100 42 L100 92 Q80 84 60 94 Q40 84 20 92 Z" fill="#FFF" stroke="#EA580C" stroke-width="4"/><line x1="60" y1="44" x2="60" y2="94" stroke="#EA580C" stroke-width="3"/><line x1="30" y1="56" x2="50" y2="56" stroke="#94A3B8" stroke-width="3"/><line x1="30" y1="68" x2="50" y2="68" stroke="#94A3B8" stroke-width="3"/><line x1="70" y1="56" x2="90" y2="56" stroke="#94A3B8" stroke-width="3"/><line x1="70" y1="68" x2="90" y2="68" stroke="#94A3B8" stroke-width="3"/></svg>`,
+
+      poultry: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><ellipse cx="62" cy="72" rx="28" ry="22" fill="#FFF" stroke="#D97706" stroke-width="3.5"/><circle cx="42" cy="48" r="14" fill="#FFF" stroke="#D97706" stroke-width="3.5"/><polygon points="28,48 18,52 28,56" fill="#F59E0B"/><path d="M38 34 Q42 24 48 34" fill="#EF4444"/><circle cx="38" cy="46" r="2.5" fill="#1E293B"/><line x1="54" y1="94" x2="54" y2="106" stroke="#D97706" stroke-width="4"/><line x1="70" y1="94" x2="70" y2="106" stroke="#D97706" stroke-width="4"/></svg>`,
+
+      candle: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#1E1B4B"/><path d="M60 16 Q72 34 60 44 Q48 34 60 16 Z" fill="#FACC15" stroke="#F97316" stroke-width="2.5"/><rect x="48" y="46" width="24" height="50" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/><ellipse cx="60" cy="98" rx="34" ry="10" fill="#F59E0B" stroke="#B45309" stroke-width="3"/></svg>`,
+
+      tv: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E2E8F0"/><rect x="16" y="24" width="88" height="62" rx="8" fill="#1E293B" stroke="#475569" stroke-width="4"/><rect x="24" y="32" width="72" height="46" rx="4" fill="#38BDF8"/><rect x="52" y="86" width="16" height="12" fill="#475569"/><rect x="36" y="96" width="48" height="8" rx="4" fill="#334155"/></svg>`,
+
+      lamp: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E0F2FE"/><path d="M36 32 L84 32 L92 54 L28 54 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="3.5"/><path d="M60 54 L60 92" stroke="#475569" stroke-width="6"/><ellipse cx="60" cy="96" rx="26" ry="8" fill="#0284C7" stroke="#0369A1" stroke-width="3"/><circle cx="60" cy="56" r="7" fill="#FDE047"/></svg>`,
+
+      stove: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#F1F5F9"/><rect x="16" y="46" width="88" height="48" rx="8" fill="#CBD5E1" stroke="#475569" stroke-width="3.5"/><circle cx="40" cy="58" r="13" fill="#334155"/><circle cx="80" cy="58" r="13" fill="#334155"/><circle cx="38" cy="82" r="5" fill="#EF4444"/><circle cx="82" cy="82" r="5" fill="#EF4444"/></svg>`,
+
+      sunglasses: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><rect x="14" y="46" width="38" height="28" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="4"/><rect x="68" y="46" width="38" height="28" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="4"/><path d="M52 56 Q60 50 68 56" fill="none" stroke="#0F172A" stroke-width="5"/><line x1="22" y1="54" x2="32" y2="64" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><line x1="76" y1="54" x2="86" y2="64" stroke="#64748B" stroke-width="3" stroke-linecap="round"/></svg>`,
+
+      hat: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E0F2FE"/><path d="M24 72 A36 36 0 0 1 96 72 Z" fill="#F43F5E" stroke="#9F1239" stroke-width="3.5"/><path d="M16 72 Q60 88 108 72 L96 72 Z" fill="#FB7185" stroke="#9F1239" stroke-width="3.5"/><circle cx="60" cy="34" r="5" fill="#9F1239"/></svg>`,
+
+      sunscreen: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FFEDD5"/><rect x="36" y="34" width="48" height="68" rx="12" fill="#FACC15" stroke="#B45309" stroke-width="3.5"/><rect x="48" y="18" width="24" height="16" rx="4" fill="#FFF" stroke="#B45309" stroke-width="3"/><circle cx="60" cy="60" r="11" fill="#F97316"/><text x="60" y="88" text-anchor="middle" font-size="13" font-weight="900" fill="#78350F">SPF</text></svg>`,
+
+      swimsuit: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#CFFAFE"/><path d="M38 24 L48 24 L52 44 Q60 52 68 44 L72 24 L82 24 L86 84 Q72 98 60 98 Q48 98 34 84 Z" fill="#EC4899" stroke="#9D174D" stroke-width="3.5"/></svg>`,
+
+      nurse: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FCE7F3"/><circle cx="60" cy="62" r="24" fill="#FDBA74" stroke="#78350F" stroke-width="3"/><path d="M36 42 L44 24 L76 24 L84 42 Z" fill="#FFF" stroke="#BE185D" stroke-width="3"/><path d="M60 28 L60 38 M55 33 L65 33" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="60" r="3" fill="#1E293B"/><circle cx="68" cy="60" r="3" fill="#1E293B"/><path d="M53 70 Q60 76 67 70" fill="none" stroke="#78350F" stroke-width="3" stroke-linecap="round"/><path d="M30 112 Q60 88 90 112" fill="#FFF" stroke="#BE185D" stroke-width="3"/></svg>`,
+
+      police: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DBEAFE"/><circle cx="60" cy="64" r="24" fill="#FDBA74" stroke="#78350F" stroke-width="3"/><path d="M32 46 L40 24 L80 24 L88 46 Z" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="3"/><rect x="30" y="44" width="60" height="8" rx="3" fill="#1E293B"/><circle cx="60" cy="34" r="5" fill="#FACC15"/><circle cx="52" cy="62" r="3" fill="#1E293B"/><circle cx="68" cy="62" r="3" fill="#1E293B"/><path d="M53 72 Q60 78 67 72" fill="none" stroke="#78350F" stroke-width="3" stroke-linecap="round"/><path d="M30 112 Q60 88 90 112" fill="#2563EB" stroke="#1E3A8A" stroke-width="3"/></svg>`,
+
+      security: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E0E7FF"/><path d="M60 18 L96 32 L96 64 Q96 92 60 106 Q24 92 24 64 L24 32 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/><polygon points="60,36 65,50 80,50 68,58 72,72 60,64 48,72 52,58 40,50 55,50" fill="#FACC15"/></svg>`,
+
+      clerk: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DCFCE7"/><rect x="20" y="34" width="80" height="68" rx="6" fill="#FFF" stroke="#16A34A" stroke-width="3.5"/><rect x="16" y="22" width="88" height="18" rx="4" fill="#22C55E" stroke="#15803D" stroke-width="3"/><text x="60" y="35" text-anchor="middle" font-size="13" font-weight="900" fill="#FFF">24H SHOP</text><rect x="34" y="54" width="52" height="28" rx="4" fill="#BAE6FD"/><circle cx="60" cy="68" r="9" fill="#FDBA74"/></svg>`,
+
+      taxi: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF3C7"/><rect x="46" y="28" width="28" height="12" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/><path d="M26 62 L36 40 L84 40 L94 62 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><rect x="16" y="60" width="88" height="26" rx="8" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><circle cx="36" cy="88" r="11" fill="#1E293B"/><circle cx="84" cy="88" r="11" fill="#1E293B"/><rect x="40" y="45" width="40" height="14" rx="2" fill="#BAE6FD"/></svg>`,
+
+      postman: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DCFCE7"/><rect x="18" y="34" width="84" height="54" rx="6" fill="#FFF" stroke="#15803D" stroke-width="4"/><path d="M18 36 L60 66 L102 36" fill="none" stroke="#15803D" stroke-width="4"/><circle cx="86" cy="48" r="7" fill="#EF4444"/></svg>`,
+
+      teacher: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><rect x="16" y="24" width="88" height="62" rx="6" fill="#166534" stroke="#92400E" stroke-width="5"/><text x="60" y="62" text-anchor="middle" font-size="22" font-weight="900" fill="#FFF">1+1=2</text><rect x="30" y="92" width="60" height="8" rx="3" fill="#D97706"/></svg>`,
+
+      homework: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#1E293B"/><path d="M88 18 A10 10 0 1 0 100 30 A8 8 0 1 1 88 18 Z" fill="#FDE047"/><rect x="22" y="44" width="58" height="56" rx="6" fill="#FFF" stroke="#38BDF8" stroke-width="3.5"/><line x1="32" y1="60" x2="68" y2="60" stroke="#94A3B8" stroke-width="3.5"/><line x1="32" y1="74" x2="68" y2="74" stroke="#94A3B8" stroke-width="3.5"/><line x1="72" y1="88" x2="98" y2="54" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/></svg>`,
+
+      night_car: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#0F172A"/><path d="M24 22 A10 10 0 1 0 36 34 A8 8 0 1 1 24 22 Z" fill="#FDE047"/><polygon points="88,72 118,58 118,86" fill="#FEF08A" opacity="0.75"/><rect x="20" y="58" width="68" height="26" rx="8" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/><circle cx="36" cy="86" r="10" fill="#475569"/><circle cx="72" cy="86" r="10" fill="#475569"/></svg>`,
+
+      dry_blanket: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#E0F2FE"/><circle cx="28" cy="28" r="14" fill="#FACC15" stroke="#EA580C" stroke-width="2.5"/><line x1="12" y1="54" x2="108" y2="54" stroke="#64748B" stroke-width="4"/><rect x="28" y="54" width="64" height="44" rx="6" fill="#F472B6" stroke="#BE185D" stroke-width="3"/><line x1="28" y1="70" x2="92" y2="70" stroke="#FBCFE8" stroke-width="4"/></svg>`,
+
+      breakfast: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><circle cx="94" cy="24" r="12" fill="#FACC15" stroke="#EA580C" stroke-width="2.5"/><ellipse cx="60" cy="78" rx="42" ry="20" fill="#FFF" stroke="#94A3B8" stroke-width="3"/><polygon points="34,76 60,48 86,76" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><rect x="82" y="48" width="18" height="28" rx="3" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/></svg>`,
+
+      hot_sun: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FFEDD5"/><circle cx="60" cy="36" r="18" fill="#F97316" stroke="#C2410C" stroke-width="3"/><circle cx="60" cy="84" r="18" fill="#FDBA74" stroke="#78350F" stroke-width="3"/><path d="M84 68 Q88 78 84 82 Q80 78 84 68 Z" fill="#38BDF8"/></svg>`,
+
+      paint_flower: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DCFCE7"/><circle cx="60" cy="48" r="11" fill="#FACC15"/><circle cx="60" cy="30" r="10" fill="#F472B6"/><circle cx="76" cy="42" r="10" fill="#F472B6"/><circle cx="70" cy="60" r="10" fill="#F472B6"/><circle cx="50" cy="60" r="10" fill="#F472B6"/><circle cx="44" cy="42" r="10" fill="#F472B6"/><line x1="60" y1="68" x2="60" y2="104" stroke="#16A34A" stroke-width="6" stroke-linecap="round"/></svg>`,
+
+      dragon_boat: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#BAE6FD"/><path d="M16 74 Q60 96 104 74 L96 60 L24 60 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><circle cx="44" cy="52" r="7" fill="#FDBA74"/><circle cx="64" cy="52" r="7" fill="#FDBA74"/><circle cx="82" cy="52" r="7" fill="#FDBA74"/><path d="M10 92 Q30 84 50 92 Q70 100 90 92 Q105 86 114 92" fill="none" stroke="#0284C7" stroke-width="4"/></svg>`,
+
+      bicycle: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#DCFCE7"/><circle cx="32" cy="80" r="18" fill="none" stroke="#1E293B" stroke-width="5"/><circle cx="88" cy="80" r="18" fill="none" stroke="#1E293B" stroke-width="5"/><path d="M32 80 L54 54 L88 80 M54 54 L46 42 M88 80 L76 44 L86 44" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+
+      wakeup: `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" rx="22" fill="#FEF9C3"/><circle cx="60" cy="64" r="28" fill="#F87171" stroke="#B91C1C" stroke-width="4"/><circle cx="60" cy="64" r="21" fill="#FFF"/><line x1="60" y1="64" x2="60" y2="50" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/><line x1="60" y1="64" x2="72" y2="64" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/><circle cx="38" cy="36" r="9" fill="#FACC15" stroke="#B45309" stroke-width="3"/><circle cx="82" cy="36" r="9" fill="#FACC15" stroke="#B45309" stroke-width="3"/></svg>`
+    };
+
+    // =========================================================================
+    // 2. CURRICULUM DATA & 10 UNITS (100 LEVELS)
+    // =========================================================================
+    const UNITS = [
+      { id: 1, range: [1, 10], name: '日夜初體驗', en: 'Day & Night Basics', badge: '☀️', badgeName: '陽光小種子', theme: 'day' },
+      { id: 2, range: [11, 20], name: '白天與黑夜', en: 'Day vs Night', badge: '🌗', badgeName: '日夜小偵探', theme: 'day' },
+      { id: 3, range: [21, 30], name: '夜晚好玩活動', en: 'Fun Night Activities', badge: '🏮', badgeName: '星空玩樂家', theme: 'night' },
+      { id: 4, range: [31, 40], name: '陽光小魔法', en: 'Magic of Sunlight', badge: '🌱', badgeName: '陽光魔法師', theme: 'day' },
+      { id: 5, range: [41, 50], name: '防曬小衛士', en: 'Sun Protection Heroes', badge: '🕶️', badgeName: '防曬小衛士', theme: 'day' },
+      { id: 6, range: [51, 60], name: '電燈與古代照明', en: 'Lights & Ancient Candles', badge: '🕯️', badgeName: '光明小達人', theme: 'night' },
+      { id: 7, range: [61, 70], name: '夜間工作英雄', en: 'Night Workers', badge: '👮', badgeName: '英雄好幫手', theme: 'night' },
+      { id: 8, range: [71, 80], name: '夜間英雄的任務', en: 'Night Heroes Duties', badge: '🚕', badgeName: '社區小隊長', theme: 'night' },
+      { id: 9, range: [81, 90], name: '填充與時間排排隊', en: 'Fill-in & Daily Order', badge: '⏰', badgeName: '時間小博士', theme: 'day' },
+      { id: 10, range: [91, 100], name: '常識小博士終極挑戰', en: 'Ultimate Master Challenge', badge: '👑', badgeName: '常識小博士', theme: 'day' }
+    ];
+
+    const PRAISES = [
+      { zh: '好叻呀！答啱喇！', en: 'Awesome! You got it right!' },
+      { zh: '你真係好棒呀！', en: 'You are amazing!' },
+      { zh: '太聰明喇！繼續加油！', en: 'So smart! Keep going!' },
+      { zh: '答對晒！給你一粒星！', en: 'Correct! Here is a star!' }
+    ];
+
+    const ENCOURAGEMENTS = [
+      { zh: '唔緊要，再試一次啦！你可以㗎！', en: 'No worries, try again! You can do it!' },
+      { zh: '差少少咋，再諗一諗啦！', en: 'Almost there, think again!' }
+    ];
+
+    // Core Vocabulary Bank
+    const VOCAB_BANK = [
+      { id: 'bright', zh: '明亮', en: 'Bright', svg: 'bright' },
+      { id: 'dark', zh: '黑暗', en: 'Dark', svg: 'dark' },
+      { id: 'different', zh: '不同', en: 'Different', svg: 'different' },
+      { id: 'activity', zh: '活動', en: 'Activities', svg: 'activity' },
+      { id: 'rest', zh: '休息', en: 'Rest', svg: 'rest' },
+      { id: 'moon_stars', zh: '月亮和星星', en: 'Moon and Stars', svg: 'moon_stars' },
+      { id: 'sun', zh: '太陽', en: 'Sun', svg: 'sun' }
+    ];
+
+    // Night Activities (Exam Q2)
+    const NIGHT_ACTIVITIES = [
+      { id: 'sleep', zh: '睡覺', en: 'Sleeping', svg: 'sleep' },
+      { id: 'stargaze', zh: '觀星', en: 'Stargazing', svg: 'stargaze' },
+      { id: 'lantern', zh: '玩燈籠', en: 'Playing with lanterns', svg: 'lantern' },
+      { id: 'fireworks', zh: '欣賞煙花匯演', en: 'Watching fireworks', svg: 'fireworks' }
+    ];
+
+    // Sunlight Activities (Exam Q3)
+    const SUNLIGHT_ITEMS = [
+      { zh: '製作菜乾和鹹魚', en: 'Making dried vegetables & salted fish', svg: 'dried_fish', needsSun: true, hintZh: '曬乾菜乾和鹹魚需要猛烈陽光呀！', hintEn: 'Drying food needs strong sunlight!' },
+      { zh: '種植植物', en: 'Growing plants', svg: 'plant', needsSun: true, hintZh: '植物需要陽光先可以長大！', hintEn: 'Plants need sunlight to grow!' },
+      { zh: '曬被子', en: 'Drying blankets in the sun', svg: 'dry_blanket', needsSun: true, hintZh: '太陽可以幫我哋曬乾被子！', hintEn: 'Sunlight helps dry blankets!' },
+      { zh: '講故事', en: 'Telling stories', svg: 'story', needsSun: false, hintZh: '喺樹蔭下或者屋企都可以講故事，唔需要陽光。', hintEn: 'We can tell stories indoors without sunlight.' },
+      { zh: '餵飼家禽', en: 'Feeding poultry', svg: 'poultry', needsSun: false, hintZh: '餵雞仔唔需要依賴陽光㗎。', hintEn: 'Feeding chickens does not require sunlight.' }
+    ];
+
+    // Sun Protection (Exam Q5)
+    const SUN_PROTECT_ITEMS = [
+      { zh: '太陽眼鏡', en: 'Sunglasses', svg: 'sunglasses', protects: true, hintZh: '太陽眼鏡可以保護我哋嘅眼睛！', hintEn: 'Sunglasses protect our eyes!' },
+      { zh: '太陽帽', en: 'Sun hat / Cap', svg: 'hat', protects: true, hintZh: '戴帽可以遮住陽光，保護頭部！', hintEn: 'A cap blocks sunlight and protects our head!' },
+      { zh: '太陽油／防曬霜', en: 'Sunscreen / Sun oil', svg: 'sunscreen', protects: true, hintZh: '搽防曬霜可以保護皮膚唔會曬傷！', hintEn: 'Sunscreen protects our skin from sunburn!' },
+      { zh: '泳衣', en: 'Swimsuit', svg: 'swimsuit', protects: false, hintZh: '泳衣係用來游水，唔係用來防曬㗎！', hintEn: 'A swimsuit is for swimming, not sun protection!' }
+    ];
+
+    // Ancient Lighting (Exam Q4)
+    const LIGHTING_TOOLS = [
+      { zh: '蠟燭', en: 'Candle', svg: 'candle', ancient: true },
+      { zh: '電視機', en: 'TV', svg: 'tv', ancient: false },
+      { zh: '檯燈／電燈', en: 'Desk lamp', svg: 'lamp', ancient: false },
+      { zh: '煤氣爐', en: 'Gas stove', svg: 'stove', ancient: false }
+    ];
+
+    // Electric Light Situations (Exam Q7)
+    const ELECTRIC_SITUATIONS = [
+      { zh: '晚上八點做功課', en: 'Doing homework at 8 PM', svg: 'homework', needsLight: true },
+      { zh: '晚上開車', en: 'Driving at night', svg: 'night_car', needsLight: true },
+      { zh: '太陽下曬被子', en: 'Drying blankets in the sun', svg: 'dry_blanket', needsLight: false },
+      { zh: '晚上九點睡覺', en: 'Sleeping at 9 PM', svg: 'sleep', needsLight: false }
+    ];
+
+    // Night Workers (Exam Q6 & Q9)
+    const WORKERS = [
+      { zh: '護士', en: 'Nurse', svg: 'nurse', night: true, dutyZh: '照顧病人', dutyEn: 'Take care of patients' },
+      { zh: '警察', en: 'Police officer', svg: 'police', night: true, dutyZh: '維持治安', dutyEn: 'Maintain law and order' },
+      { zh: '保安員', en: 'Security guard', svg: 'security', night: true, dutyZh: '保障住客的安全', dutyEn: 'Protect residents\' safety' },
+      { zh: '便利店店員', en: 'Convenience store clerk', svg: 'clerk', night: true, dutyZh: '方便人們購物', dutyEn: 'Make shopping convenient' },
+      { zh: '的士司機', en: 'Taxi driver', svg: 'taxi', night: true, dutyZh: '接載人們回家', dutyEn: 'Take people home' },
+      { zh: '郵差', en: 'Postman', svg: 'postman', night: false, dutyZh: '白天派信', dutyEn: 'Deliver letters in the day' },
+      { zh: '老師', en: 'Teacher', svg: 'teacher', night: false, dutyZh: '白天教書', dutyEn: 'Teach at school in the day' }
+    ];
+
+    // Day vs Night Scenes & Activities (Exam Q8)
+    const DAY_NIGHT_ITEMS = [
+      { zh: '早上吃早餐', en: 'Eating breakfast in the morning', svg: 'breakfast', time: 'day' },
+      { zh: '烈日下出汗', en: 'Hot sunny day', svg: 'hot_sun', time: 'day' },
+      { zh: '戶外畫花', en: 'Painting flowers outdoors', svg: 'paint_flower', time: 'day' },
+      { zh: '扒龍舟', en: 'Dragon boat racing', svg: 'dragon_boat', time: 'day' },
+      { zh: '騎單車', en: 'Riding a bicycle', svg: 'bicycle', time: 'day' },
+      { zh: '月夜星空', en: 'Moon and starry night', svg: 'moon_stars', time: 'night' },
+      { zh: '觀星', en: 'Stargazing', svg: 'stargaze', time: 'night' },
+      { zh: '睡覺', en: 'Sleeping', svg: 'sleep', time: 'night' },
+      { zh: '玩燈籠', en: 'Playing with lanterns', svg: 'lantern', time: 'night' },
+      { zh: '欣賞煙花匯演', en: 'Watching fireworks', svg: 'fireworks', time: 'night' }
+    ];
+
+    // Fill-in-the-blank Core Sentences (Exam Q1)
+    const FILL_SENTENCES = [
+      {
+        before: '在不同的時候，我們看見太陽的位置', after: '。',
+        answer: '不同', answerEn: 'different',
+        fullZh: '在不同的時候，我們看見太陽的位置不同。',
+        en: 'At different times, we see the sun in [different] positions.',
+        distractors: [{ zh: '明亮', en: 'bright' }, { zh: '黑暗', en: 'dark' }, { zh: '星星', en: 'stars' }],
+        svg: 'different'
+      },
+      {
+        before: '白天天色', after: '，晚上天色黑暗。',
+        answer: '明亮', answerEn: 'bright',
+        fullZh: '白天天色明亮，晚上天色黑暗。',
+        en: 'The sky is [bright] in the daytime, and dark at night.',
+        distractors: [{ zh: '黑暗', en: 'dark' }, { zh: '休息', en: 'rest' }, { zh: '不同', en: 'different' }],
+        svg: 'bright'
+      },
+      {
+        before: '白天天色明亮，晚上天色', after: '。',
+        answer: '黑暗', answerEn: 'dark',
+        fullZh: '白天天色明亮，晚上天色黑暗。',
+        en: 'The sky is bright in the daytime, and [dark] at night.',
+        distractors: [{ zh: '明亮', en: 'bright' }, { zh: '活動', en: 'activities' }, { zh: '太陽', en: 'sun' }],
+        svg: 'dark'
+      },
+      {
+        before: '人們大多在白天', after: '，在晚上休息。',
+        answer: '活動', answerEn: 'do activities',
+        fullZh: '人們大多在白天活動，在晚上休息。',
+        en: 'People mostly [do activities] in the daytime, and rest at night.',
+        distractors: [{ zh: '休息', en: 'rest' }, { zh: '黑暗', en: 'dark' }, { zh: '星星', en: 'stars' }],
+        svg: 'activity'
+      },
+      {
+        before: '人們大多在白天活動，在晚上', after: '。',
+        answer: '休息', answerEn: 'rest',
+        fullZh: '人們大多在白天活動，在晚上休息。',
+        en: 'People mostly do activities in the daytime, and [rest] at night.',
+        distractors: [{ zh: '活動', en: 'activities' }, { zh: '明亮', en: 'bright' }, { zh: '不同', en: 'different' }],
+        svg: 'rest'
+      },
+      {
+        before: '人們在夜晚可以看見月亮和', after: '。',
+        answer: '星星', answerEn: 'stars',
+        fullZh: '人們在夜晚可以看見月亮和星星。',
+        en: 'People can see the moon and [stars] at night.',
+        distractors: [{ zh: '太陽', en: 'sun' }, { zh: '明亮', en: 'bright' }, { zh: '活動', en: 'activities' }],
+        svg: 'moon_stars'
+      }
+    ];
+
+    // Daily Sequence (Exam Bonus Question)
+    const DAILY_ORDER_ALL = [
+      { id: 'wakeup', zh: '起牀梳洗', en: 'Wake up & wash up', svg: 'wakeup' },
+      { id: 'breakfast', zh: '吃早餐', en: 'Eat breakfast', svg: 'breakfast' },
+      { id: 'bicycle', zh: '騎單車', en: 'Ride a bicycle', svg: 'bicycle' },
+      { id: 'stargaze', zh: '觀星', en: 'Stargazing', svg: 'stargaze' },
+      { id: 'sleep', zh: '睡覺', en: 'Sleep', svg: 'sleep' }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'p1_daynight_sen_100_v1';
+    let state = {
+      currentLevel: 1,
+      completedLevels: [],
+      stars: 0,
+      speedSlow: true,      // Default slow (0.75x) for SEN friendly
+      autoRead: true,
+      showEnglish: true
+    };
+
+    let currentQuestion = null;
+    let isLocked = false;
+    let sortState = { items: [], currentIdx: 0 };
+    let orderState = { expected: [], chosen: [] };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) { console.warn('Storage load error', e); }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { console.warn('Storage save error', e); }
+    }
+
+    // =========================================================================
+    // 4. FISHER-YATES SHUFFLE & HELPERS
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // =========================================================================
+    // 5. WEB SPEECH API (CANTONESE + ENGLISH) & WEB AUDIO API
+    // =========================================================================
+    let voices = [];
+    function loadVoices() {
+      if ('speechSynthesis' in window) {
+        voices = window.speechSynthesis.getVoices();
+      }
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function getCantoneseVoice() {
+      if (!voices.length) loadVoices();
+      return (
+        voices.find(v => v.lang === 'zh-HK' || v.lang === 'yue-HK' || v.lang === 'zh_HK') ||
+        voices.find(v => /hong kong|cantonese|sinji|tracy|hanhan/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith('zh-TW')) ||
+        voices.find(v => v.lang.startsWith('zh'))
+      );
+    }
+
+    function getEnglishVoice() {
+      if (!voices.length) loadVoices();
+      return (
+        voices.find(v => v.lang === 'en-GB' || v.lang === 'en-US') ||
+        voices.find(v => v.lang.startsWith('en'))
+      );
+    }
+
+    function speakCantonese(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = getCantoneseVoice();
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : 'zh-HK';
+        u.rate = state.speedSlow ? 0.78 : 0.96;
+        u.pitch = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function speakEnglish(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = getEnglishVoice();
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : 'en-US';
+        u.rate = state.speedSlow ? 0.8 : 0.95;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // Gentle Web Audio API sound effects (No external files!)
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (type === 'correct') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.32);
+          });
+        } else if (type === 'wrong') {
+          // Very gentle soft low tone (never harsh)
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.linearRampToValueAtTime(220, now + 0.22);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'pop') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.11);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC 100-LEVEL QUESTION GENERATOR (Always Randomized!)
+    // =========================================================================
+    function getUnitForLevel(lvl) {
+      const idx = Math.min(9, Math.floor((lvl - 1) / 10));
+      return UNITS[idx];
+    }
+
+    function generateQuestionForLevel(lvl) {
+      const unitId = getUnitForLevel(lvl).id;
+      const sub = (lvl - 1) % 10; // 0..9
+
+      // Unit 10 mixes all previous units randomly!
+      const effectiveUnit = (unitId === 10) ? (Math.floor(Math.random() * 9) + 1) : unitId;
+
+      switch (effectiveUnit) {
+        case 1: return genUnit1(sub);
+        case 2: return genUnit2(sub);
+        case 3: return genUnit3(sub);
+        case 4: return genUnit4(sub);
+        case 5: return genUnit5(sub);
+        case 6: return genUnit6(sub);
+        case 7: return genUnit7(sub);
+        case 8: return genUnit8(sub);
+        case 9: return genUnit9(sub);
+        default: return genUnit1(sub);
+      }
+    }
+
+    // Unit 1 (1-10): 日夜初體驗 (Simple 2-3 option MCQ)
+    function genUnit1(sub) {
+      const target = pickRandom(VOCAB_BANK);
+      const count = sub < 5 ? 2 : 3;
+      const others = shuffle(VOCAB_BANK.filter(v => v.id !== target.id)).slice(0, count - 1);
+      const options = shuffle([target, ...others]).map(o => ({
+        zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.id === target.id
+      }));
+      return {
+        type: 'mcq',
+        badge: '🎯 認字小達人',
+        qZh: `邊一幅圖代表「${target.zh}」？`,
+        qEn: `Which picture shows "${target.en}"?`,
+        hintZh: `細心睇下圖畫，搵出「${target.zh}」啦！`,
+        hintEn: `Look carefully and find "${target.en}"!`,
+        options
+      };
+    }
+
+    // Unit 2 (11-20): 白天與黑夜 (Sort + TF)
+    function genUnit2(sub) {
+      if (sub % 2 === 0) {
+        const items = shuffle(DAY_NIGHT_ITEMS).slice(0, 3);
+        return {
+          type: 'sort',
+          badge: '☀️🌙 日夜分類站',
+          qZh: '呢個係「白天」定係「晚上」嘅景象／活動？',
+          qEn: 'Is this in the Daytime or at Night?',
+          hintZh: '有太陽通常係白天，有月亮星星就係晚上！',
+          hintEn: 'Sun means Daytime; Moon & stars mean Night!',
+          bins: [
+            { key: 'day', zh: '☀️ 白天', en: 'Daytime', color: 'bg-amber-100 border-amber-400 text-amber-900' },
+            { key: 'night', zh: '🌙 晚上', en: 'Nighttime', color: 'bg-indigo-100 border-indigo-400 text-indigo-900' }
+          ],
+          items: items.map(i => ({ zh: i.zh, en: i.en, svg: i.svg, correctBin: i.time }))
+        };
+      } else {
+        const item = pickRandom(DAY_NIGHT_ITEMS);
+        const askDay = Math.random() > 0.5;
+        const isTrue = (askDay && item.time === 'day') || (!askDay && item.time === 'night');
+        return {
+          type: 'tf',
+          badge: '✅❌ 日夜是非題',
+          qZh: `「${item.zh}」係喺${askDay ? '白天' : '晚上'}出現或者進行㗎，啱唔啱？`,
+          qEn: `Does "${item.en}" happen in the ${askDay ? 'daytime' : 'nighttime'}?`,
+          hintZh: `諗下「${item.zh}」需唔需要太陽定係黑夜？`,
+          hintEn: `Think if "${item.en}" is for day or night!`,
+          svg: item.svg,
+          itemZh: item.zh,
+          itemEn: item.en,
+          correctAnswer: isTrue
+        };
+      }
+    }
+
+    // Unit 3 (21-30): 夜晚好玩活動 (Matching sleep, stargaze, lantern, fireworks)
+    function genUnit3(sub) {
+      const target = pickRandom(NIGHT_ACTIVITIES);
+      const options = shuffle(NIGHT_ACTIVITIES).map(o => ({
+        zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.id === target.id
+      }));
+      return {
+        type: 'mcq',
+        badge: '🏮 黑夜活動配對',
+        qZh: `邊一幅圖係喺黑夜進行嘅「${target.zh}」？`,
+        qEn: `Which picture shows "${target.en}" at night?`,
+        hintZh: `搵一搵「${target.zh}」嘅圖畫啦！`,
+        hintEn: `Find the picture of "${target.en}"!`,
+        options
+      };
+    }
+
+    // Unit 4 (31-40): 陽光小魔法 (Needs sunlight vs doesn't)
+    function genUnit4(sub) {
+      if (sub % 2 === 0) {
+        const item = pickRandom(SUNLIGHT_ITEMS);
+        return {
+          type: 'tf',
+          badge: '☀️ 陽光小判斷',
+          qZh: `「${item.zh}」需唔需要陽光？`,
+          qEn: `Does "${item.en}" need sunlight?`,
+          hintZh: item.hintZh,
+          hintEn: item.hintEn,
+          svg: item.svg,
+          itemZh: item.zh,
+          itemEn: item.en,
+          correctAnswer: item.needsSun,
+          yesZh: '需要陽光', yesEn: 'Needs Sunlight',
+          noZh: '不需要陽光', noEn: 'No Sunlight Needed'
+        };
+      } else {
+        const needList = SUNLIGHT_ITEMS.filter(i => i.needsSun);
+        const noList = SUNLIGHT_ITEMS.filter(i => !i.needsSun);
+        const askNeed = Math.random() > 0.35;
+        const correct = pickRandom(askNeed ? needList : noList);
+        const distractors = shuffle(askNeed ? noList : needList).slice(0, 2);
+        const options = shuffle([correct, ...distractors]).map(o => ({
+          zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.zh === correct.zh
+        }));
+        return {
+          type: 'mcq',
+          badge: '🌱 陽光小魔法',
+          qZh: askNeed ? '以下邊一項活動「需要」陽光？' : '以下邊一項活動「不需要」陽光？',
+          qEn: askNeed ? 'Which activity NEEDS sunlight?' : 'Which activity does NOT need sunlight?',
+          hintZh: correct.hintZh,
+          hintEn: correct.hintEn,
+          options
+        };
+      }
+    }
+
+    // Unit 5 (41-50): 防曬小衛士 (Sun protection)
+    function genUnit5(sub) {
+      if (sub % 2 === 0) {
+        const item = pickRandom(SUN_PROTECT_ITEMS);
+        return {
+          type: 'tf',
+          badge: '🕶️ 防曬是非題',
+          qZh: `「${item.zh}」能唔能夠保護身體免受陽光傷害？`,
+          qEn: `Can "${item.en}" protect our body from sunlight?`,
+          hintZh: item.hintZh,
+          hintEn: item.hintEn,
+          svg: item.svg,
+          itemZh: item.zh,
+          itemEn: item.en,
+          correctAnswer: item.protects,
+          yesZh: '能保護', yesEn: 'Yes, protects',
+          noZh: '不能保護', noEn: 'No, does not'
+        };
+      } else {
+        const askNot = Math.random() > 0.5;
+        if (askNot) {
+          const options = shuffle(SUN_PROTECT_ITEMS).map(o => ({
+            zh: o.zh, en: o.en, svg: o.svg, isCorrect: !o.protects
+          }));
+          return {
+            type: 'mcq',
+            badge: '🕶️ 防曬小衛士',
+            qZh: '以下邊一樣物件「不能」用來防曬保護身體？',
+            qEn: 'Which item CANNOT protect our body from the sun?',
+            hintZh: '泳衣係游水用，遮唔到太陽㗎！',
+            hintEn: 'A swimsuit is for swimming, not sun protection!',
+            options
+          };
+        } else {
+          const good = pickRandom(SUN_PROTECT_ITEMS.filter(i => i.protects));
+          const bad = SUN_PROTECT_ITEMS.find(i => !i.protects);
+          const options = shuffle([good, bad]).map(o => ({
+            zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.protects
+          }));
+          return {
+            type: 'mcq',
+            badge: '🕶️ 防曬小衛士',
+            qZh: '以下邊一樣物件「能」保護身體免受陽光傷害？',
+            qEn: 'Which item CAN protect our body from the sun?',
+            hintZh: good.hintZh,
+            hintEn: good.hintEn,
+            options
+          };
+        }
+      }
+    }
+
+    // Unit 6 (51-60): 電燈與古代照明 (Ancient candle + Needs electric light)
+    function genUnit6(sub) {
+      if (sub % 3 === 0) {
+        const options = shuffle(LIGHTING_TOOLS).map(o => ({
+          zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.ancient
+        }));
+        return {
+          type: 'mcq',
+          badge: '🕯️ 古代照明',
+          qZh: '古代嘅人喺晚上主要靠以下邊一種工具來照明？',
+          qEn: 'What tool did ancient people mainly use for light at night?',
+          hintZh: '古代仲未有電，所以要用蠟燭照明！',
+          hintEn: 'There was no electricity in ancient times, so they used candles!',
+          options
+        };
+      } else {
+        const items = shuffle(ELECTRIC_SITUATIONS).slice(0, 3);
+        return {
+          type: 'sort',
+          badge: '💡 電燈分類站',
+          qZh: '以下情況「需要使用電燈」定係「不需要」？',
+          qEn: 'Does this situation need electric light or not?',
+          hintZh: '夜晚做功課同夜晚開車需要開燈；有太陽或者睡覺就唔需要！',
+          hintEn: 'Homework & driving at night need light; sunny day & sleeping do not!',
+          bins: [
+            { key: 'yes', zh: '💡 需要電燈', en: 'Needs Light', color: 'bg-yellow-100 border-yellow-400 text-yellow-900' },
+            { key: 'no', zh: '🔌 不需要電燈', en: 'No Light Needed', color: 'bg-slate-100 border-slate-400 text-slate-800' }
+          ],
+          items: items.map(i => ({ zh: i.zh, en: i.en, svg: i.svg, correctBin: i.needsLight ? 'yes' : 'no' }))
+        };
+      }
+    }
+
+    // Unit 7 (61-70): 夜間工作英雄 (Who works at night?)
+    function genUnit7(sub) {
+      if (sub % 2 === 0) {
+        const w = pickRandom(WORKERS);
+        return {
+          type: 'tf',
+          badge: '👮 夜間英雄判斷',
+          qZh: `「${w.zh}」需唔需要在晚上工作？`,
+          qEn: `Does a "${w.en}" need to work at night?`,
+          hintZh: w.night ? `${w.zh}喺晚上都要工作，好偉大㗎！` : `${w.zh}主要喺白天工作㗎！`,
+          hintEn: w.night ? `${w.en} works at night to help us!` : `${w.en} mainly works in the daytime!`,
+          svg: w.svg,
+          itemZh: w.zh,
+          itemEn: w.en,
+          correctAnswer: w.night,
+          yesZh: '需要在晚上工作', yesEn: 'Works at night',
+          noZh: '不需在晚上工作', noEn: 'Daytime only'
+        };
+      } else {
+        const nightW = pickRandom(WORKERS.filter(w => w.night));
+        const dayWs = WORKERS.filter(w => !w.night);
+        const options = shuffle([nightW, ...dayWs]).map(o => ({
+          zh: o.zh, en: o.en, svg: o.svg, isCorrect: o.night
+        }));
+        return {
+          type: 'mcq',
+          badge: '🏥 夜間工作英雄',
+          qZh: '以下邊一位需要在晚上工作？',
+          qEn: 'Who needs to work at night?',
+          hintZh: `${nightW.zh}喺晚上要${nightW.dutyZh}！`,
+          hintEn: `A ${nightW.en} works at night to ${nightW.dutyEn.toLowerCase()}!`,
+          options
+        };
+      }
+    }
+
+    // Unit 8 (71-80): 夜間英雄的任務 (Match worker to duty)
+    function genUnit8(sub) {
+      const nightWorkers = WORKERS.filter(w => w.night);
+      const target = pickRandom(nightWorkers);
+      const others = shuffle(nightWorkers.filter(w => w.zh !== target.zh)).slice(0, 2);
+      const options = shuffle([target, ...others]).map(o => ({
+        zh: o.dutyZh, en: o.dutyEn, svg: null, isCorrect: o.zh === target.zh
+      }));
+      return {
+        type: 'mcq',
+        badge: '🌟 夜間英雄任務',
+        qZh: `晚上工作的「${target.zh}」對我們有甚麼重要性？`,
+        qEn: `Why is the "${target.en}" important at night?`,
+        hintZh: `諗下「${target.zh}」會幫我哋做啲咩？答案係「${target.dutyZh}」！`,
+        hintEn: `Think what a ${target.en} does: ${target.dutyEn}!`,
+        heroSvg: target.svg,
+        heroZh: target.zh,
+        heroEn: target.en,
+        options
+      };
+    }
+
+    // Unit 9 (81-90): 填充小博士 + 一天活動排排隊
+    function genUnit9(sub) {
+      if (sub % 2 === 0) {
+        const s = pickRandom(FILL_SENTENCES);
+        const options = shuffle([
+          { zh: s.answer, en: s.answerEn, isCorrect: true },
+          ...s.distractors.slice(0, 2).map(d => ({ zh: d.zh, en: d.en, isCorrect: false }))
+        ]);
+        return {
+          type: 'fill',
+          badge: '✍️ 填充小博士',
+          qZh: '揀出最適合嘅詞語，填入空格裏面！',
+          qEn: 'Choose the best word to fill in the blank!',
+          hintZh: `讀一次成句試下：「${s.fullZh}」`,
+          hintEn: s.en,
+          sentence: s,
+          options
+        };
+      } else {
+        // 3 steps for earlier levels in unit 9, 4-5 steps for later
+        const stepCount = sub < 4 ? 3 : (sub < 7 ? 4 : 5);
+        // Keep chronological order of chosen subset
+        const indices = shuffle([0, 1, 2, 3, 4]).slice(0, stepCount).sort((a, b) => a - b);
+        const expected = indices.map(i => DAILY_ORDER_ALL[i]);
+        return {
+          type: 'order',
+          badge: '⏰ 時間排排隊',
+          qZh: `由朝早到夜晚，依次序點擊排列呢 ${stepCount} 個活動！`,
+          qEn: `Tap these ${stepCount} activities in order from morning to night!`,
+          hintZh: `第一步係「${expected[0].zh}」，最後一步係「${expected[expected.length - 1].zh}」！`,
+          hintEn: `First is "${expected[0].en}", last is "${expected[expected.length - 1].en}"!`,
+          expected,
+          shuffled: shuffle(expected)
+        };
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERING THE GAME UI
+    // =========================================================================
+    function startLevel(lvl) {
+      state.currentLevel = Math.max(1, Math.min(100, lvl));
+      saveState();
+      isLocked = false;
+
+      const unit = getUnitForLevel(state.currentLevel);
+      document.body.className = `${unit.theme === 'night' ? 'theme-night' : 'theme-day'} min-h-screen flex flex-col items-center text-slate-800 pb-10 ${state.showEnglish ? '' : 'hide-en'}`;
+
+      // Header updates
+      document.getElementById('hdr-level').textContent = state.currentLevel;
+      document.getElementById('hdr-unit-name').textContent = `單元${unit.id}：${unit.name}`;
+      document.getElementById('hdr-unit-en').textContent = `Unit ${unit.id}: ${unit.en}`;
+      document.getElementById('hdr-stars').textContent = state.stars;
+      document.getElementById('progress-bar').style.width = `${state.currentLevel}%`;
+
+      // Hide hint & feedback
+      document.getElementById('hint-banner').classList.add('hidden');
+      hideFeedback();
+      document.getElementById('win-modal').classList.add('hidden');
+      document.getElementById('win-modal').classList.remove('flex');
+
+      // Generate randomized question
+      currentQuestion = generateQuestionForLevel(state.currentLevel);
+
+      document.getElementById('q-type-badge').textContent = currentQuestion.badge;
+      document.getElementById('q-text-zh').textContent = currentQuestion.qZh;
+      document.getElementById('q-text-en').textContent = currentQuestion.qEn;
+
+      renderInteractiveArea(currentQuestion);
+
+      if (state.autoRead) {
+        setTimeout(() => speakQuestionCantonese(), 250);
+      }
+    }
+
+    function renderInteractiveArea(q) {
+      const area = document.getElementById('interactive-area');
+      area.innerHTML = '';
+
+      if (q.type === 'mcq') {
+        let heroHtml = '';
+        if (q.heroSvg) {
+          heroHtml = `
+            <div class="flex flex-col items-center mb-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden shadow-md border-4 border-sky-200 bg-white p-1">${SVGS[q.heroSvg]}</div>
+              <div class="mt-2 font-black text-xl text-slate-800">${q.heroZh} <span class="en-text font-en text-base text-indigo-600 font-bold">(${q.heroEn})</span></div>
+            </div>`;
+        }
+        const cols = q.options.length === 2 ? 'grid-cols-2 max-w-xl mx-auto' : (q.options.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2');
+        area.innerHTML = `
+          ${heroHtml}
+          <div class="grid ${cols} gap-3 sm:gap-4 w-full">
+            ${q.options.map((opt, idx) => `
+              <div id="opt-card-${idx}" onclick="handleMCQ(${idx})" class="btn-3d cursor-pointer bg-white hover:bg-sky-50 border-4 border-sky-200 rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-between gap-2 relative">
+                <!-- Mini independent Cantonese speaker button -->
+                <button onclick="event.stopPropagation(); speakOption(${idx})" class="absolute top-2.5 right-2.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-sm border border-emerald-300" title="讀出選項">
+                  🔊
+                </button>
+                ${opt.svg ? `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden mt-2">${SVGS[opt.svg]}</div>` : `<div class="h-4"></div>`}
+                <div class="text-center mt-1 pb-1">
+                  <div class="text-xl sm:text-2xl font-black text-slate-800">${opt.zh}</div>
+                  <div class="en-text font-en text-sm sm:text-base font-bold text-indigo-500">${opt.en}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+      else if (q.type === 'tf') {
+        const yesZh = q.yesZh || '正確';
+        const yesEn = q.yesEn || 'Correct / Yes';
+        const noZh = q.noZh || '不正確';
+        const noEn = q.noEn || 'Incorrect / No';
+        area.innerHTML = `
+          <div class="flex flex-col items-center gap-5">
+            <div class="flex flex-col items-center bg-slate-50 border-4 border-slate-200 rounded-3xl p-4 w-full max-w-xs relative">
+              <button onclick="speakCantonese('${q.itemZh}')" class="absolute top-2.5 right-2.5 bg-emerald-100 text-emerald-700 w-10 h-10 rounded-full flex items-center justify-center text-lg border border-emerald-300">🔊</button>
+              <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl overflow-hidden">${SVGS[q.svg]}</div>
+              <div class="mt-2 text-2xl font-black text-slate-800">${q.itemZh}</div>
+              <div class="en-text font-en text-base font-bold text-indigo-500">${q.itemEn}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 w-full max-w-lg">
+              <button id="tf-btn-true" onclick="handleTF(true)" class="btn-3d bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-3xl py-4 px-3 flex flex-col items-center gap-1">
+                <span class="text-4xl">✅</span>
+                <span class="text-xl sm:text-2xl font-black text-emerald-900">${yesZh}</span>
+                <span class="en-text font-en text-sm font-bold text-emerald-700">${yesEn}</span>
+              </button>
+              <button id="tf-btn-false" onclick="handleTF(false)" class="btn-3d bg-rose-100 hover:bg-rose-200 border-4 border-rose-400 rounded-3xl py-4 px-3 flex flex-col items-center gap-1">
+                <span class="text-4xl">❌</span>
+                <span class="text-xl sm:text-2xl font-black text-rose-900">${noZh}</span>
+                <span class="en-text font-en text-sm font-bold text-rose-700">${noEn}</span>
+              </button>
+            </div>
+          </div>`;
+      }
+      else if (q.type === 'sort') {
+        sortState = { items: q.items, currentIdx: 0 };
+        renderSortStep();
+      }
+      else if (q.type === 'fill') {
+        const s = q.sentence;
+        area.innerHTML = `
+          <div class="flex flex-col items-center gap-5">
+            <div class="w-24 h-24 rounded-2xl overflow-hidden border-4 border-sky-200 shadow-sm">${SVGS[s.svg]}</div>
+            <div class="bg-amber-50 border-4 border-amber-200 rounded-3xl p-4 sm:p-6 text-center w-full">
+              <p class="text-2xl sm:text-3xl font-black text-slate-800 leading-relaxed">
+                ${s.before}<span id="fill-blank" class="inline-block min-w-[5rem] mx-1.5 px-3 py-0.5 rounded-2xl border-4 border-dashed border-amber-400 bg-white text-emerald-600">？</span>${s.after}
+              </p>
+              <p class="en-text font-en text-base sm:text-lg font-bold text-indigo-600 mt-2">${s.en}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-xl">
+              ${q.options.map((opt, idx) => `
+                <div id="opt-card-${idx}" onclick="handleFill(${idx})" class="btn-3d cursor-pointer bg-white hover:bg-sky-50 border-4 border-sky-300 rounded-3xl p-3 sm:p-4 flex flex-col items-center relative">
+                  <button onclick="event.stopPropagation(); speakOption(${idx})" class="mb-1 bg-emerald-100 text-emerald-700 w-9 h-9 rounded-full flex items-center justify-center text-base border border-emerald-300">🔊</button>
+                  <div class="text-2xl font-black text-slate-800">${opt.zh}</div>
+                  <div class="en-text font-en text-sm font-bold text-indigo-500">${opt.en}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      else if (q.type === 'order') {
+        orderState = { expected: q.expected, chosen: [] };
+        renderOrderUI();
+      }
+    }
+
+    // =========================================================================
+    // 8. INTERACTION HANDLERS (SEN-Friendly, Errorless Scaffolding)
+    // =========================================================================
+    function handleMCQ(idx) {
+      if (isLocked) return;
+      const opt = currentQuestion.options[idx];
+      const card = document.getElementById(`opt-card-${idx}`);
+      if (opt.isCorrect) {
+        isLocked = true;
+        card.classList.add('!bg-emerald-100', '!border-emerald-500');
+        triggerWin();
+      } else {
+        triggerGentleWrong(card);
+      }
+    }
+
+    function handleTF(val) {
+      if (isLocked) return;
+      const btn = document.getElementById(val ? 'tf-btn-true' : 'tf-btn-false');
+      if (val === currentQuestion.correctAnswer) {
+        isLocked = true;
+        btn.classList.add('ring-4', 'ring-emerald-400');
+        triggerWin();
+      } else {
+        triggerGentleWrong(btn);
+      }
+    }
+
+    function renderSortStep() {
+      const area = document.getElementById('interactive-area');
+      const item = sortState.items[sortState.currentIdx];
+      const bins = currentQuestion.bins;
+      area.innerHTML = `
+        <div class="flex flex-col items-center gap-5">
+          <div class="text-sm font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+            第 ${sortState.currentIdx + 1} / ${sortState.items.length} 張卡片
+          </div>
+          <div id="sort-card" class="bg-white border-4 border-sky-300 rounded-3xl p-4 w-full max-w-xs flex flex-col items-center shadow-md relative animate-pop">
+            <button onclick="speakCantonese('${item.zh}')" class="absolute top-2.5 right-2.5 bg-emerald-100 text-emerald-700 w-10 h-10 rounded-full flex items-center justify-center text-lg border border-emerald-300">🔊</button>
+            <div class="w-32 h-32 rounded-2xl overflow-hidden">${SVGS[item.svg]}</div>
+            <div class="mt-2 text-2xl font-black text-slate-800">${item.zh}</div>
+            <div class="en-text font-en text-base font-bold text-indigo-500">${item.en}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-4 w-full max-w-lg">
+            ${bins.map(b => `
+              <button id="bin-${b.key}" onclick="handleSort('${b.key}')" class="btn-3d ${b.color} border-4 rounded-3xl py-4 px-3 flex flex-col items-center gap-1">
+                <span class="text-xl sm:text-2xl font-black">${b.zh}</span>
+                <span class="en-text font-en text-sm font-bold opacity-80">${b.en}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+      if (state.autoRead && sortState.currentIdx > 0) {
+        speakCantonese(item.zh);
+      }
+    }
+
+    function handleSort(binKey) {
+      if (isLocked) return;
+      const item = sortState.items[sortState.currentIdx];
+      if (binKey === item.correctBin) {
+        playSound('pop');
+        sortState.currentIdx++;
+        if (sortState.currentIdx >= sortState.items.length) {
+          isLocked = true;
+          triggerWin();
+        } else {
+          showFeedback('答啱一張！繼續下一張！ 👍', 'Great! Next card!', true);
+          renderSortStep();
+        }
+      } else {
+        triggerGentleWrong(document.getElementById(`bin-${binKey}`));
+      }
+    }
+
+    function handleFill(idx) {
+      if (isLocked) return;
+      const opt = currentQuestion.options[idx];
+      const card = document.getElementById(`opt-card-${idx}`);
+      if (opt.isCorrect) {
+        isLocked = true;
+        const blank = document.getElementById('fill-blank');
+        blank.textContent = opt.zh;
+        blank.classList.remove('border-dashed', 'border-amber-400');
+        blank.classList.add('border-emerald-500', 'bg-emerald-100');
+        card.classList.add('!bg-emerald-100', '!border-emerald-500');
+        speakCantonese(currentQuestion.sentence.fullZh);
+        setTimeout(() => triggerWin(true), 1200);
+      } else {
+        triggerGentleWrong(card);
+      }
+    }
+
+    function renderOrderUI() {
+      const area = document.getElementById('interactive-area');
+      const total = orderState.expected.length;
+      area.innerHTML = `
+        <div class="flex flex-col items-center gap-4 w-full">
+          <!-- Slots -->
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full bg-sky-50 border-2 border-sky-200 rounded-3xl p-3">
+            ${Array.from({ length: total }).map((_, i) => {
+              const item = orderState.chosen[i];
+              return `
+                <div class="flex items-center gap-1 sm:gap-2">
+                  <div onclick="${item ? `undoOrder(${i})` : ''}" class="${item ? 'cursor-pointer bg-white border-emerald-400' : 'bg-white/60 border-dashed border-sky-300'} border-4 rounded-2xl w-20 h-24 sm:w-24 sm:h-28 flex flex-col items-center justify-center p-1 text-center">
+                    ${item
+                      ? `<div class="w-12 h-12 sm:w-14 sm:h-14">${SVGS[item.svg]}</div><div class="text-xs sm:text-sm font-black leading-tight mt-1">${item.zh}</div>`
+                      : `<span class="text-2xl font-black text-sky-300">${i + 1}</span>`
+                    }
+                  </div>
+                  ${i < total - 1 ? '<span class="text-xl font-black text-sky-400">➡️</span>' : ''}
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- Pool -->
+          <div class="flex flex-wrap justify-center gap-3 w-full">
+            ${currentQuestion.shuffled.map((item, idx) => {
+              const used = orderState.chosen.some(c => c.id === item.id);
+              return `
+                <div id="order-pool-${idx}" onclick="${used ? '' : `pickOrder(${idx})`}" class="btn-3d ${used ? 'opacity-30 pointer-events-none' : 'cursor-pointer hover:bg-amber-50'} bg-white border-4 border-amber-300 rounded-3xl p-3 w-28 sm:w-32 flex flex-col items-center relative">
+                  <button onclick="event.stopPropagation(); speakCantonese('${item.zh}')" class="absolute top-1.5 right-1.5 bg-emerald-100 text-emerald-700 w-7 h-7 rounded-full flex items-center justify-center text-xs border border-emerald-300">🔊</button>
+                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden mt-1">${SVGS[item.svg]}</div>
+                  <div class="text-base sm:text-lg font-black text-slate-800 mt-1">${item.zh}</div>
+                  <div class="en-text font-en text-xs font-bold text-indigo-500 text-center">${item.en}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function pickOrder(poolIdx) {
+      if (isLocked) return;
+      const item = currentQuestion.shuffled[poolIdx];
+      const nextStepIdx = orderState.chosen.length;
+      if (item.id === orderState.expected[nextStepIdx].id) {
+        playSound('pop');
+        orderState.chosen.push(item);
+        renderOrderUI();
+        if (orderState.chosen.length === orderState.expected.length) {
+          isLocked = true;
+          triggerWin();
+        }
+      } else {
+        triggerGentleWrong(document.getElementById(`order-pool-${poolIdx}`));
+      }
+    }
+
+    function undoOrder(slotIdx) {
+      if (isLocked) return;
+      orderState.chosen = orderState.chosen.slice(0, slotIdx);
+      renderOrderUI();
+    }
+
+    // =========================================================================
+    // 9. FEEDBACK, HINTS, CONFETTI & WIN FLOW
+    // =========================================================================
+    function triggerGentleWrong(el) {
+      playSound('wrong');
+      if (el) {
+        el.classList.remove('animate-gentle-shake');
+        void el.offsetWidth;
+        el.classList.add('animate-gentle-shake', 'opacity-50');
+      }
+      const enc = pickRandom(ENCOURAGEMENTS);
+      showFeedback(`💪 ${enc.zh}`, enc.en, false);
+      speakCantonese(enc.zh);
+    }
+
+    function showFeedback(zh, en, isGood) {
+      const box = document.getElementById('feedback-msg');
+      box.className = `px-5 py-2.5 rounded-2xl font-black text-base sm:text-lg flex flex-col sm:flex-row items-center gap-1 sm:gap-2 animate-pop ${isGood ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-300' : 'bg-amber-100 text-amber-900 border-2 border-amber-300'}`;
+      box.innerHTML = `<span>${zh}</span><span class="en-text font-en text-sm font-bold opacity-80">${en}</span>`;
+      box.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback-msg').classList.add('hidden');
+    }
+
+    function showHint() {
+      if (!currentQuestion) return;
+      const banner = document.getElementById('hint-banner');
+      document.getElementById('hint-zh').textContent = currentQuestion.hintZh;
+      document.getElementById('hint-en').textContent = currentQuestion.hintEn;
+      banner.classList.remove('hidden');
+      speakCantonese(currentQuestion.hintZh);
+
+      // Gently highlight correct option for MCQ / Fill / TF
+      if (currentQuestion.type === 'mcq' || currentQuestion.type === 'fill') {
+        const idx = currentQuestion.options.findIndex(o => o.isCorrect);
+        const el = document.getElementById(`opt-card-${idx}`);
+        if (el) el.classList.add('hint-highlight');
+      } else if (currentQuestion.type === 'tf') {
+        const el = document.getElementById(currentQuestion.correctAnswer ? 'tf-btn-true' : 'tf-btn-false');
+        if (el) el.classList.add('hint-highlight');
+      } else if (currentQuestion.type === 'sort') {
+        const item = sortState.items[sortState.currentIdx];
+        const el = document.getElementById(`bin-${item.correctBin}`);
+        if (el) el.classList.add('hint-highlight');
+      }
+    }
+
+    function triggerWin(skipPraiseSpeech = false) {
+      playSound('correct');
+      spawnConfetti();
+
+      const isFirstTime = !state.completedLevels.includes(state.currentLevel);
+      if (isFirstTime) {
+        state.completedLevels.push(state.currentLevel);
+        state.stars += 1;
+        saveState();
+      }
+      document.getElementById('hdr-stars').textContent = state.stars;
+
+      const praise = pickRandom(PRAISES);
+      if (!skipPraiseSpeech) speakCantonese(praise.zh);
+
+      document.getElementById('win-title-zh').textContent = praise.zh;
+      document.getElementById('win-title-en').textContent = praise.en;
+      document.getElementById('win-summary').textContent = isFirstTime
+        ? `完成第 ${state.currentLevel} 關！獲得 +1 ⭐ 星星！`
+        : `再次完成第 ${state.currentLevel} 關！好叻呀！`;
+
+      // Check badge unlock every 10 levels
+      const badgeBox = document.getElementById('win-badge-unlock');
+      if (state.currentLevel % 10 === 0) {
+        const unit = getUnitForLevel(state.currentLevel);
+        document.getElementById('win-badge-icon').textContent = unit.badge;
+        document.getElementById('win-badge-name').textContent = `解鎖勳章：${unit.badgeName}！`;
+        document.getElementById('win-badge-en').textContent = `Badge Unlocked: Unit ${unit.id} Complete!`;
+        badgeBox.classList.remove('hidden');
+      } else {
+        badgeBox.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('win-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function spawnConfetti() {
+      const colors = ['#FACC15', '#34D399', '#60A5FA', '#F472B6', '#FB923C', '#A78BFA'];
+      for (let i = 0; i < 28; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece';
+        c.style.left = `${Math.random() * 100}vw`;
+        c.style.top = `-10px`;
+        c.style.backgroundColor = colors[i % colors.length];
+        c.style.animationDelay = `${Math.random() * 0.4}s`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 1800);
+      }
+    }
+
+    function nextLevel() {
+      if (state.currentLevel < 100) {
+        startLevel(state.currentLevel + 1);
+      } else {
+        openTrophyModal();
+      }
+    }
+
+    function replayLevel() {
+      startLevel(state.currentLevel);
+    }
+
+    function reshuffleCurrentLevel() {
+      playSound('pop');
+      startLevel(state.currentLevel);
+    }
+
+    // =========================================================================
+    // 10. AUDIO & SETTINGS BUTTONS
+    // =========================================================================
+    function speakQuestionCantonese() {
+      if (currentQuestion) speakCantonese(currentQuestion.qZh);
+    }
+    function speakQuestionEnglish() {
+      if (currentQuestion) speakEnglish(currentQuestion.qEn);
+    }
+    function speakOption(idx) {
+      if (currentQuestion && currentQuestion.options[idx]) {
+        speakCantonese(currentQuestion.options[idx].zh);
+      }
+    }
+
+    function updateSettingButtons() {
+      document.getElementById('btn-speed').textContent = state.speedSlow ? '🐢 慢速' : '🐇 正常';
+      document.getElementById('btn-autoread').textContent = state.autoRead ? '🔊 自動讀' : '🔇 手動讀';
+      document.getElementById('btn-en-toggle').textContent = state.showEnglish ? '🇬🇧 英文:開' : '🇬🇧 英文:關';
+      document.body.classList.toggle('hide-en', !state.showEnglish);
+    }
+
+    function toggleSpeed() {
+      state.speedSlow = !state.speedSlow;
+      saveState();
+      updateSettingButtons();
+      speakCantonese(state.speedSlow ? '慢速朗讀' : '正常速度');
+    }
+
+    function toggleAutoRead() {
+      state.autoRead = !state.autoRead;
+      saveState();
+      updateSettingButtons();
+    }
+
+    function toggleEnglish() {
+      state.showEnglish = !state.showEnglish;
+      saveState();
+      updateSettingButtons();
+    }
+
+    // =========================================================================
+    // 11. 100-LEVEL MAP & TROPHY ROOM MODALS
+    // =========================================================================
+    function openMapModal() {
+      const container = document.getElementById('map-content');
+      container.innerHTML = UNITS.map(u => {
+        const btns = [];
+        for (let i = u.range[0]; i <= u.range[1]; i++) {
+          const done = state.completedLevels.includes(i);
+          const isCur = i === state.currentLevel;
+          btns.push(`
+            <button onclick="closeMapModal(); startLevel(${i})" class="btn-3d h-12 rounded-2xl font-black text-base flex items-center justify-center gap-0.5 border-2 ${isCur ? 'bg-sky-500 text-white border-sky-700 ring-2 ring-sky-300' : (done ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50')}">
+              ${done ? '⭐' : ''}${i}
+            </button>`);
+        }
+        return `
+          <div class="bg-slate-50/80 border-2 border-slate-200 rounded-3xl p-4">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-2xl">${u.badge}</span>
+              <div>
+                <h3 class="font-black text-lg text-slate-800">單元 ${u.id}：${u.name}（第 ${u.range[0]}–${u.range[1]} 關）</h3>
+                <p class="en-text font-en text-xs font-bold text-indigo-500">Unit ${u.id}: ${u.en}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">${btns.join('')}</div>
+          </div>`;
+      }).join('');
+
+      const modal = document.getElementById('map-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMapModal() {
+      const modal = document.getElementById('map-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openTrophyModal() {
+      const grid = document.getElementById('trophy-grid');
+      grid.innerHTML = UNITS.map(u => {
+        // Unlocked if at least 1 level at the end of unit or all 10 in unit completed (or >= u.id*10 stars)
+        const unlocked = state.completedLevels.includes(u.range[1]) || state.stars >= u.range[1];
+        return `
+          <div class="rounded-3xl p-4 text-center border-4 flex flex-col items-center justify-center gap-1 ${unlocked ? 'bg-amber-50 border-amber-300 shadow-sm' : 'bg-slate-100 border-slate-200 opacity-50 grayscale'}">
+            <div class="text-5xl mb-1">${u.badge}</div>
+            <div class="font-black text-base text-slate-800">${u.badgeName}</div>
+            <div class="text-xs font-bold text-slate-500">第 ${u.range[1]} 關解鎖</div>
+          </div>`;
+      }).join('');
+
+      const modal = document.getElementById('trophy-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTrophyModal() {
+      const modal = document.getElementById('trophy-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 12. INITIALIZE GAME
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      updateSettingButtons();
+      startLevel(state.currentLevel);
+    };
+  </script>
+</body>
+</html>
